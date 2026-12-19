@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<!-- 문제점 조사 보고서의 기준 예시다. 실제로 만든 보고서에서 사진 데이터만 뺐다.
+     모양(뼈대 · CSS · 글 쓰는 방식)은 그대로 따르고, 내용(SeatMe)은 예시일 뿐이니 전부 바꾼다. 완성한 보고서에서는 이 주석을 지운다. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SeatMe 불편한 점 조사</title>
+<style>
+/* 이 색 · 글꼴 · 카드 모양은 바꾸지 않는다 */
+:root {
+  --bg: #f6f7f9; --card: #ffffff; --text: #1b1f24; --muted: #5d6673; --line: #e2e5ea;
+  --accent: #1e6fd9; --accent-soft: #e6effb; --warn-soft: #fff4e0; --warn: #9a5b00;
+  --ok-soft: #e7f6ec; --ok: #1d7a3a; --bad-soft: #fdecea; --bad: #b3261e;
+  --mark: #c62818; /* 사진 위 표시. 사진이 늘 밝아서 어두운 화면에서도 같은 색 */
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121418; --card: #1b1e24; --text: #e8eaed; --muted: #9aa3ae; --line: #2c3139;
+    --accent: #6ea8f5; --accent-soft: #1d2a3d; --warn-soft: #33270f; --warn: #f0b75a;
+    --ok-soft: #173020; --ok: #6fd08f; --bad-soft: #3a1c19; --bad: #ff9a90;
+  }
+}
+/* 찍은 화면 크기에 맞추는 값. 휴대폰 화면(390×844)이 기본이다.
+   컴퓨터 화면을 찍었다면 예: --shot-ratio: 1280 / 800; --shot-w: 520px; --shot-radius: 12px; */
+:root { --shot-ratio: 390 / 844; --shot-w: 232px; --shot-radius: 22px; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif;
+  word-break: keep-all; }
+::selection { background: var(--accent); color: #fff; }
+main { max-width: 1040px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 28px; margin: 0 0 4px; }
+.lead { color: var(--muted); margin: 0 0 28px; max-width: 72ch; }
+h2 { font-size: 18px; margin: 0; }
+h2.group { font-size: 20px; margin: 44px 0 14px; }
+h3 { margin: 0; }
+p { margin: 0 0 12px; }
+a { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+figure { margin: 0; }
+.desc { color: var(--muted); margin: 6px 0 0; }
+
+.flow { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-bottom: 20px; }
+
+/* 화면 사진: 배경 그림 한 장을 통째로 또는 잘라서 보여 주고, 그 위에 표시 상자를 얹는다 */
+.shot { position: relative; aspect-ratio: var(--shot-ratio); background-color: #fff; background-repeat: no-repeat; background-size: 100% auto;
+  border: 1px solid var(--line); }
+.phone { width: var(--shot-w); max-width: 100%; flex: none; }
+.phone .shot { border-radius: var(--shot-radius); box-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 10px 24px rgba(16, 24, 40, .08); }
+.zoom { width: 320px; max-width: 100%; }
+.zoom .shot { border-radius: 12px; }
+.zoom figcaption, .drawing figcaption { color: var(--muted); font-size: 13px; margin-top: 8px; }
+.stack { display: flex; flex-direction: column; gap: 14px; width: 320px; max-width: 100%; }
+
+.mark { position: absolute; border: 2.5px solid var(--mark); border-radius: 8px; box-shadow: 0 0 0 1.5px #fff; pointer-events: none; }
+.mark b, .callouts b, .evidence b { width: 22px; height: 22px; border-radius: 50%; background: var(--mark); color: #fff;
+  font-weight: 700; font-size: 13px; line-height: 22px; text-align: center; }
+.mark b { position: absolute; left: -11px; top: -11px; box-shadow: 0 0 0 2px #fff; }
+.mark--tr b { left: auto; right: -11px; }
+.mark--in b { left: 6px; top: 6px; }
+.mark--side b { left: -29px; top: 50%; margin-top: -11px; }
+
+/* 가는 길 */
+.journey { list-style: none; margin: 16px 0 0; padding: 0 0 6px; display: flex; gap: 14px; overflow-x: auto; }
+.stop { flex: 1 0 100px; max-width: 112px; } /* 화면이 몇 개든 같은 크기로 놓이고, 넘치면 옆으로 민다 */
+.stop .shot { border-radius: 12px; }
+.stop p { margin: 0; }
+.stop-name { font-weight: 700; font-size: 13px; padding-top: 8px; }
+.stop-taps { color: var(--muted); font-size: 12px; }
+.stop-issues { display: flex; flex-wrap: wrap; gap: 4px; padding-top: 6px; }
+.chip { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 34px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 14px; text-decoration: none; }
+.chip:hover { outline: 2px solid var(--accent); }
+
+/* 불편 하나 */
+.item { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-bottom: 20px; scroll-margin-top: 16px; }
+.item-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+.rank { color: var(--accent); margin-right: 10px; }
+.item h3 { font-size: 18px; }
+.level { font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
+.level--block { background: var(--mark); color: #fff; } /* 아예 못 쓰게 막는 문제 */
+.level--big { background: var(--bad-soft); color: var(--bad); }
+.level--mid { background: var(--warn-soft); color: var(--warn); }
+.item-body { display: grid; grid-template-columns: minmax(0, auto) minmax(270px, 1fr); gap: 28px; align-items: start; }
+.pics { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; max-width: 600px; }
+.drawing { flex: 1 1 100%; min-width: 0; }
+.then { align-self: center; width: 60px; display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; line-height: 1.4; text-align: center; }
+.callouts { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; }
+.callouts li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; }
+.callouts b { margin-top: 1px; }
+.note { margin: 14px 0 0; padding: 10px 12px; border-radius: 10px; font-size: 14px; }
+.note.ok { background: var(--ok-soft); color: var(--ok); }
+.note b { margin-right: 6px; }
+
+/* 화면이 없을 때 사진 대신 쓰는 근거: 실제 출력 · 기록 · 코드 몇 줄 */
+.evidence { margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg);
+  font: 12.5px/1.7 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; overflow-x: auto; }
+.evidence mark { background: var(--bad-soft); color: inherit; border-radius: 3px; box-shadow: 0 0 0 1.5px var(--mark); }
+.evidence b { display: inline-block; margin-right: 6px; font-family: inherit; }
+
+/* 그림 */
+.key { display: inline-flex; align-items: center; gap: 6px; margin-right: 12px; color: var(--text); font-weight: 600; white-space: nowrap; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.on { background: var(--accent); }
+.off { background: repeating-linear-gradient(135deg, var(--muted) 0 1px, transparent 1px 4px); box-shadow: inset 0 0 0 1px var(--line); opacity: .7; }
+.days, .days-labels { display: grid; grid-template-columns: repeat(35, 1fr); gap: 2px; }
+.days i { height: 24px; border-radius: 3px; }
+.days .picked { opacity: 1; box-shadow: inset 0 0 0 2px var(--mark); }
+.days-labels { margin-top: 4px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.strip { display: flex; flex-wrap: wrap; gap: 2px; }
+.strip i { width: 6px; height: 18px; border-radius: 2px; background: var(--line); }
+.strip .see, .sw.see { background: var(--accent); }
+.strip .hot, .sw.hot { background: var(--mark); } /* 강조할 한 칸 */
+.taps { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-end; }
+.tap-group p { margin: 6px 0 0; font-size: 12px; color: var(--muted); text-align: center; }
+.tap-dots { display: flex; gap: 4px; height: 14px; align-items: center; justify-content: center; }
+.tap-dots i, .sw.dot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
+.tap-dots i.skip, .sw.dot.skip { background: transparent; box-shadow: inset 0 0 0 2px var(--accent); }
+.tap-dots em { font-style: normal; font-size: 12px; color: var(--muted); }
+.trail { display: flex; flex-wrap: wrap; gap: 6px; }
+.trail span { display: inline-flex; flex-direction: column; align-items: center; padding: 6px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; line-height: 1.35; }
+.trail small { font-size: 12px; font-weight: 600; }
+.trail .yes { background: var(--ok-soft); color: var(--ok); }
+.trail .no { color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
+.sizes { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: flex-end; }
+.sizes > div { text-align: center; }
+.sizes p { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+.sq { display: inline-block; vertical-align: bottom; border: 2px solid var(--mark); border-radius: 6px; background: var(--bad-soft); }
+.sq--ok { border-color: var(--ok); background: var(--ok-soft); }
+
+/* 작은 것들 · 잘 되어 있는 점 */
+.trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+.trio .zoom { width: 100%; }
+.trio h3 { font-size: 15px; margin: 14px 0 4px; }
+.trio p { margin: 0; color: var(--muted); font-size: 14px; }
+
+/* 점수 */
+.chart { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 14px; }
+.chart th, .chart td { text-align: left; vertical-align: middle; padding: 9px 10px; border-top: 1px solid var(--line); }
+.chart thead th { color: var(--muted); font-weight: 600; font-size: 13px; border-top: none; }
+.chart tbody th { font-weight: 600; width: 30%; }
+.bar-cell { width: 24%; }
+.track { border-right: 1px solid var(--line); background: linear-gradient(to right, var(--line) 1px, transparent 1px) 0 0 / 25% 100%; padding: 5px 0; }
+.bar { display: block; height: 10px; border-radius: 0 4px 4px 0; background: var(--accent); }
+.score { width: 34px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.why { color: var(--muted); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.method ul { margin: 0; padding-left: 20px; }
+.method li { margin: 4px 0; }
+
+@media (max-width: 860px) {
+  .item-body { grid-template-columns: 1fr; }
+  .pics { max-width: none; }
+  .stop { flex: 0 0 104px; }
+  .trio { grid-template-columns: 1fr; }
+  .trio .zoom, .trio .phone { max-width: 320px; }
+}
+@media (max-width: 640px) {
+  .chart thead { display: none; }
+  .chart tr { display: grid; grid-template-columns: 1fr 96px 28px; align-items: center; border-top: 1px solid var(--line); padding: 8px 0; }
+  .chart th, .chart td { border: 0; padding: 2px 6px; width: auto; }
+  .chart .why { grid-column: 1 / -1; }
+  .then { width: 100%; flex-direction: row; justify-content: center; }
+  .then svg { transform: rotate(90deg); }
+}
+@media print {
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .item, .trio, .flow { break-inside: avoid; }
+}
+
+/* 사진은 embed_images.py가 아래 두 표시 사이에 채운다 */
+/*IMAGES*/
+/*END IMAGES*/
+</style>
+</head>
+<body>
+<main>
+  <h1>SeatMe 불편한 점 조사</h1>
+  <p class="lead">2026년 12월 19일, 휴대폰 크기 화면으로 앱을 처음부터 끝까지 써 보며 찾은 불편 12가지다. 빨간 번호는 사진 속 "여기"를 가리킨다. 앱을 아예 못 쓰게 막는 문제는 없었고, 큰 불편이 7가지, 중간 불편이 5가지다.</p>
+
+  <section class="flow">
+    <h2>홈에서 항공사까지 가는 길</h2>
+    <p class="desc">화면 8개를 지나며 20번을 누른다. 사진 아래 파란 번호는 그 화면에서 생기는 불편이다. 번호를 누르면 설명으로 이동한다.</p>
+    <ol class="journey"><li class="stop">
+      <div class="shot img-home" role="img" aria-label="홈 화면"></div>
+      <p class="stop-name">1. 홈</p>
+      <p class="stop-taps">1번 누름</p>
+      <p class="stop-issues"><a class="chip" href="#p5" aria-label="불편 5 설명으로 이동">5</a><a class="chip" href="#p7" aria-label="불편 7 설명으로 이동">7</a></p>
+    </li><li class="stop">
+      <div class="shot img-manual-filled" role="img" aria-label="항공편 검색 화면"></div>
+      <p class="stop-name">2. 항공편 검색</p>
+      <p class="stop-taps">11번 누름</p>
+      <p class="stop-issues"><a class="chip" href="#p3" aria-label="불편 3 설명으로 이동">3</a><a class="chip" href="#p10" aria-label="불편 10 설명으로 이동">10</a></p>
+    </li><li class="stop">
+      <div class="shot img-results-near" role="img" aria-label="항공편 목록 화면"></div>
+      <p class="stop-name">3. 항공편 목록</p>
+      <p class="stop-taps">2번 누름</p>
+      <p class="stop-issues"><a class="chip" href="#p1" aria-label="불편 1 설명으로 이동">1</a><a class="chip" href="#p2" aria-label="불편 2 설명으로 이동">2</a></p>
+    </li><li class="stop">
+      <div class="shot img-trip-setting" role="img" aria-label="여행 설정 화면"></div>
+      <p class="stop-name">4. 여행 설정</p>
+      <p class="stop-taps">2번 누름</p>
+      <p class="stop-issues"><a class="chip" href="#p11" aria-label="불편 11 설명으로 이동">11</a></p>
+    </li><li class="stop">
+      <div class="shot img-analyzing" role="img" aria-label="분석 화면"></div>
+      <p class="stop-name">5. 분석</p>
+      <p class="stop-taps">3초 기다림</p>
+      <p class="stop-issues"><a class="chip" href="#p11" aria-label="불편 11 설명으로 이동">11</a></p>
+    </li><li class="stop">
+      <div class="shot img-recommend" role="img" aria-label="추천 3개 화면"></div>
+      <p class="stop-name">6. 추천 3개</p>
+      <p class="stop-taps">2번 누름</p>
+      <p class="stop-issues"><a class="chip" href="#p8" aria-label="불편 8 설명으로 이동">8</a><a class="chip" href="#p9" aria-label="불편 9 설명으로 이동">9</a></p>
+    </li><li class="stop">
+      <div class="shot img-seatmap-viewed" role="img" aria-label="좌석맵 화면"></div>
+      <p class="stop-name">7. 좌석맵</p>
+      <p class="stop-taps">1번 누름</p>
+      <p class="stop-issues"><a class="chip" href="#p6" aria-label="불편 6 설명으로 이동">6</a></p>
+    </li><li class="stop">
+      <div class="shot img-detail" role="img" aria-label="좌석 상세 화면"></div>
+      <p class="stop-name">8. 좌석 상세</p>
+      <p class="stop-taps">1번 누름</p>
+      <p class="stop-issues"><a class="chip" href="#p4" aria-label="불편 4 설명으로 이동">4</a></p>
+    </li></ol>
+  </section>
+
+  <h2 class="group">큰 불편 7가지</h2>
+  
+  <section class="item" id="p1">
+    <header class="item-head"><h3><span class="rank">1</span>먼 날짜를 고르면 막다른 길이다</h3><span class="level level--big">큰 불편</span></header>
+    <div class="item-body">
+      <div class="pics"><figure class="phone"><div class="shot img-results-far" role="img" aria-label="2027년 1월 20일 김포에서 제주 검색 결과. 모든 카드에 추천 준비 중 표시가 있다"><span class="mark mark--side" style="left:70.33%;top:20.14%;width:14.41%;height:2.37%" aria-hidden="true"><b>1</b></span><span class="mark mark--side" style="left:13.72%;top:31.92%;width:45.64%;height:2.37%" aria-hidden="true"><b>2</b></span><span class="mark" style="left:7.05%;top:79.5%;width:85.9%;height:7.11%" aria-hidden="true"><b>3</b></span></div></figure><figure class="zoom"><div class="shot img-results-far" role="img" aria-label="추천 준비 중 표시와 이유 문구를 확대한 모습" style="aspect-ratio:342/150;background-size:114.04% auto;background-position:50% 20.17%"><span class="mark mark--side" style="left:73.19%;top:20%;width:16.43%;height:13.33%" aria-hidden="true"><b>1</b></span><span class="mark mark--side" style="left:8.63%;top:86.27%;width:52.05%;height:13.33%" aria-hidden="true"><b>2</b></span></div><figcaption>확대</figcaption></figure><figure class="drawing"><div class="days"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i><i class="off picked"></i><i class="off"></i><i class="off"></i></div>
+        <div class="days-labels"><span style="grid-column:1/span 7">오늘 12/19</span><span style="grid-column:8/span 12">12/26까지만 추천</span><span style="grid-column:22/span 14;text-align:right">사진의 검색 날짜 1/20</span></div>
+        <figcaption><span class="key"><i class="sw on"></i>추천되는 날 8일</span><span class="key"><i class="sw off"></i>추천 준비 중</span> 12월 27일 이후는 어느 날을 골라도 사진과 같은 화면이 나온다.</figcaption></figure></div>
+      <div class="notes"><ol class="callouts"><li><b>1</b><span>2027년 1월 20일을 검색하면 99편 전부가 "추천 준비 중"이다.</span></li><li><b>2</b><span>이유는 카드마다 10px 회색 글씨로만 적혀 있다. "기종은 출발 7일 전부터 나와요"</span></li><li><b>3</b><span>카드를 골라도 눌리지 않는 버튼만 나온다. "이 항공편은 아직 추천을 준비 중이에요" 언제부터 되는지, 무엇을 하면 되는지 안내가 없다.</span></li></ol><p>같은 "준비 중" 표시가 서로 다른 세 가지 이유(너무 이른 날짜, 기종 정보 없음, 배치도가 없는 기종)에 똑같이 쓰인다. 기다려도 안 되는 경우까지 기다리면 될 것처럼 읽힌다.</p><p class="note ok"><b>고칠 방향</b> 목록 맨 위에 "1월 13일부터 추천받을 수 있어요" 안내와 "추천 가능한 날로 바꾸기" 버튼을 둔다.</p></div>
+    </div>
+  </section>
+  
+  <section class="item" id="p2">
+    <header class="item-head"><h3><span class="rank">2</span>항공편 목록이 너무 길고, 좁혀 볼 방법이 없다</h3><span class="level level--big">큰 불편</span></header>
+    <div class="item-body">
+      <div class="pics"><figure class="phone"><div class="shot img-results-near" role="img" aria-label="12월 22일 김포에서 제주 검색 결과. 큰 카드가 세 장 보인다"><span class="mark mark--tr" style="left:7.05%;top:10.9%;width:85.9%;height:3.91%" aria-hidden="true"><b>1</b></span><span class="mark mark--tr" style="left:7.05%;top:17.18%;width:85.9%;height:71.56%" aria-hidden="true"><b>2</b></span></div></figure><figure class="drawing"><div class="strip"><i class="see"></i><i class="see"></i><i class="see"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="hot"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <figcaption>네모 하나가 항공편 한 편이다. <span class="key"><i class="sw see"></i>첫 화면에 보이는 3편</span><span class="key"><i class="sw hot"></i>오후 3시대 첫 편(67번째)</span> 여기까지 가려면 화면 16장 분량을 넘겨야 한다.</figcaption></figure></div>
+      <div class="notes"><ol class="callouts"><li><b>1</b><span>화면 위에는 "김포 → 제주"만 있다. 편도일 때는 날짜와 인원이 보이지 않는다.</span></li><li><b>2</b><span>12월 22일 김포→제주는 106편인데 한 화면에 3편만 보인다. 전체 길이는 화면 26장 분량이다.</span></li></ol><p>시간대나 항공사로 좁히는 버튼이 없어서, 원하는 시각의 편을 찾으려면 계속 넘겨야 한다.</p><p class="note ok"><b>고칠 방향</b> 오전 · 오후 · 저녁, 항공사 고르기 버튼을 붙이고 카드 높이를 줄인다. 날짜를 제목 옆에 적는다.</p></div>
+    </div>
+  </section>
+  
+  <section class="item" id="p3">
+    <header class="item-head"><h3><span class="rank">3</span>뒤로 가면 검색 조건이 전부 사라진다</h3><span class="level level--big">큰 불편</span></header>
+    <div class="item-body">
+      <div class="pics"><figure class="phone"><div class="shot img-manual-filled" role="img" aria-label="출발 김포, 도착 제주, 날짜 12월 22일, 성인 1명을 채운 검색 화면"><span class="mark" style="left:7.05%;top:22.99%;width:85.9%;height:31.16%" aria-hidden="true"><b>1</b></span></div></figure><div class="then"><svg viewBox="0 0 40 16" width="40" height="16" aria-hidden="true"><path d="M1 8h36M30 2l7 6-7 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>검색한 뒤<br>뒤로 가기</span></div><figure class="phone"><div class="shot img-manual-after-back" role="img" aria-label="네 칸이 모두 선택으로 비어 있는 검색 화면"><span class="mark" style="left:7.05%;top:13.98%;width:85.9%;height:36.73%" aria-hidden="true"><b>2</b></span></div></figure></div>
+      <div class="notes"><ol class="callouts"><li><b>1</b><span>출발 · 도착 · 날짜 · 인원을 모두 고르고 검색한다.</span></li><li><b>2</b><span>결과 화면에서 뒤로 가면 네 칸이 모두 "선택"으로 돌아가 있다. 편도 · 왕복 선택도 풀린다.</span></li></ol><p>날짜만 바꾸려 해도 처음부터 다시 입력해야 한다. 앱이 직접 내놓는 "날짜 바꾸기", "검색 조건 바꾸기" 버튼도 같은 빈 화면을 연다. 1번의 벽에 부딪힌 사람이 바로 이 길로 온다.</p><p class="note ok"><b>고칠 방향</b> 조건을 채운 채로 검색 화면을 여는 기능이 이미 있다. 뒤로 가기와 그 버튼들을 거기에 연결하면 된다.</p></div>
+    </div>
+  </section>
+  
+  <section class="item" id="p4">
+    <header class="item-head"><h3><span class="rank">4</span>"그 좌석이 이미 찼을 수 있다"는 안내가 너무 약하다</h3><span class="level level--big">큰 불편</span></header>
+    <div class="item-body">
+      <div class="pics"><figure class="phone"><div class="shot img-detail" role="img" aria-label="좌석 38A 상세 화면의 아래쪽. 정보 신뢰도와 예매 전에 안내가 있다"><span class="mark" style="left:7.05%;top:47.63%;width:85.9%;height:10.31%" aria-hidden="true"><b>1</b></span><span class="mark mark--tr" style="left:10.64%;top:63.27%;width:78.72%;height:3.79%" aria-hidden="true"><b>2</b></span></div></figure><figure class="zoom"><div class="shot img-detail" role="img" aria-label="정보 신뢰도 문구와 잔여 좌석 안내를 확대한 모습" style="aspect-ratio:342/182;background-size:114.04% auto;background-position:50% 59.82%"><span class="mark" style="left:1.02%;top:3.3%;width:97.95%;height:47.8%" aria-hidden="true"><b>1</b></span><span class="mark mark--tr" style="left:5.12%;top:75.82%;width:89.77%;height:17.58%" aria-hidden="true"><b>2</b></span></div><figcaption>확대</figcaption></figure></div>
+      <div class="notes"><ol class="callouts"><li><b>1</b><span>"정보 신뢰도"는 어떤 편이든 똑같이 나오는 고정 문구다. 바로 앞 좌석맵에서 "실제로 타는 비행기와 다를 수 있어요"라고 말한 이 편에도 "좌석 구조 높음"이 뜬다.</span></li><li><b>2</b><span>앱은 빈 좌석을 모른다. 그 사실이 마지막 화면에 10px 글씨로 한 번만 나온다. "MVP"는 만드는 사람끼리 쓰는 말이다.</span></li></ol><p>혼자 찾을 때는 1순위 좌석이 차 있을 때 쓸 2 · 3순위 안내도 없다.</p><p class="note ok"><b>고칠 방향</b> 추천 목록과 좌석맵에 "빈 좌석 여부는 항공사에서만 알 수 있어요"를 넣고, 2 · 3순위 좌석을 함께 안내한다. 신뢰도 문구는 실제 값으로 바꾸거나 뺀다.</p></div>
+    </div>
+  </section>
+  
+  <section class="item" id="p5">
+    <header class="item-head"><h3><span class="rank">5</span>만든 적 없는 취향이 "내 Seat Profile"로 나온다</h3><span class="level level--big">큰 불편</span></header>
+    <div class="item-body">
+      <div class="pics"><figure class="phone"><div class="shot img-home" role="img" aria-label="처음 들어온 사람의 홈 화면. 안녕하세요 시트밍님이라는 인사와 내 Seat Profile 카드가 있다"><span class="mark mark--tr" style="left:7.05%;top:10.9%;width:85.9%;height:4.38%" aria-hidden="true"><b>1</b></span><span class="mark" style="left:7.05%;top:36.85%;width:85.9%;height:16.47%" aria-hidden="true"><b>2</b></span></div></figure><figure class="zoom"><div class="shot img-home" role="img" aria-label="내 Seat Profile 카드를 확대한 모습" style="aspect-ratio:342/160;background-size:114.04% auto;background-position:50% 43.86%"><span class="mark" style="left:1.02%;top:6.88%;width:97.95%;height:86.88%" aria-hidden="true"><b>2</b></span></div><figcaption>확대</figcaption></figure></div>
+      <div class="notes"><ol class="callouts"><li><b>1</b><span>로그인하지 않고 처음 들어온 사람 누구에게나 "시트밍님"이라고 인사한다.</span></li><li><b>2</b><span>정한 적 없는 기본 취향("창가 선호 · 햇빛 5 · 조용함 4 · 흔들림 4")이 내 것처럼 보인다. "햇빛 5"가 햇빛을 좋아한다는 뜻인지 싫어한다는 뜻인지 알 수 없다. 실제 뜻은 "햇빛이 많이 신경 쓰인다"이다.</span></li></ol><p class="note ok"><b>고칠 방향</b> 취향이 없으면 "아직 취향을 정하지 않았어요 · 30초 설정"을 보여 주고, 숫자 양 끝에 "신경 안 씀 ↔ 매우 중요"를 적는다.</p></div>
+    </div>
+  </section>
+  
+  <section class="item" id="p6">
+    <header class="item-head"><h3><span class="rank">6</span>좌석맵에서 다른 좌석을 눌러도 버튼은 그대로다</h3><span class="level level--big">큰 불편</span></header>
+    <div class="item-body">
+      <div class="pics"><figure class="phone"><div class="shot img-seatmap-viewed" role="img" aria-label="좌석맵에서 28C 좌석을 누른 화면"><span class="mark mark--tr" style="left:39.87%;top:47.87%;width:12.05%;height:4.5%" aria-hidden="true"><b>1</b></span><span class="mark" style="left:7.05%;top:67%;width:85.9%;height:12.26%" aria-hidden="true"><b>2</b></span><span class="mark" style="left:7.05%;top:79.5%;width:85.9%;height:7.11%" aria-hidden="true"><b>3</b></span></div></figure><figure class="zoom"><div class="shot img-seatmap-viewed" role="img" aria-label="좌석 정보 칸과 아래 버튼을 확대한 모습" style="aspect-ratio:342/178;background-size:114.04% auto;background-position:50% 84.08%"><span class="mark" style="left:1.02%;top:3.09%;width:97.95%;height:58.15%" aria-hidden="true"><b>2</b></span><span class="mark" style="left:1.02%;top:62.36%;width:97.95%;height:33.71%" aria-hidden="true"><b>3</b></span></div><figcaption>확대</figcaption></figure></div>
+      <div class="notes"><ol class="callouts"><li><b>1</b><span>추천이 아닌 좌석 28C를 눌렀다.</span></li><li><b>2</b><span>정보 칸은 28C로 바뀐다. 좌석 지정 요금은 +12,000원이다.</span></li><li><b>3</b><span>그런데 버튼은 여전히 "38A 자세히 보기"다. 38A의 요금은 +2,000원이다.</span></li></ol><p>보고 있는 좌석과 버튼이 가리키는 좌석이 다르다. 추천 3개 말고는 고를 수 없다.</p><p class="note ok"><b>고칠 방향</b> 누른 좌석을 그대로 자세히 볼 수 있게 한다.</p></div>
+    </div>
+  </section>
+  
+  <section class="item" id="p7">
+    <header class="item-head"><h3><span class="rank">7</span>눌러도 반응 없는 버튼과 가짜 값이 있다</h3><span class="level level--big">큰 불편</span></header>
+    <div class="item-body">
+      <div class="pics"><figure class="phone"><div class="shot img-my" role="img" aria-label="마이 화면. 최근 검색 기록 3개, 알림 설정 ON, 공지사항, 문의하기 줄이 있다"><span class="mark" style="left:7.05%;top:40.76%;width:85.9%;height:14.69%" aria-hidden="true"><b>1</b></span><span class="mark" style="left:7.05%;top:61.26%;width:85.9%;height:14.69%" aria-hidden="true"><b>2</b></span></div></figure><figure class="zoom"><div class="shot img-login" role="img" aria-label="로그인 화면의 카카오, 애플, 네이버 버튼" style="aspect-ratio:310/102;background-size:125.81% auto;background-position:50% 65.77%"><span class="mark" style="left:10.97%;top:21.47%;width:48.39%;height:56.86%" aria-hidden="true"><b>3</b></span></div><figcaption>확대 · 로그인 화면</figcaption></figure></div>
+      <div class="notes"><ol class="callouts"><li><b>1</b><span>"최근 검색 기록 3개", "알림 설정 ON"은 실제와 상관없이 늘 같은 고정 글자다.</span></li><li><b>2</b><span>"공지사항", "문의하기"는 눌러도 아무 일도 일어나지 않는다. 문의할 길이 없는 셈이다.</span></li><li><b>3</b><span>카카오 · 애플 로그인 버튼도 반응이 없다. 네이버만 된다.</span></li></ol><p>홈의 "프로필 수정", 마이의 "계정 관리", 취향 화면의 "세부 조건 더보기"도 눌러도 반응이 없다.</p><p class="note ok"><b>고칠 방향</b> 없애거나 "준비 중"이라고 적는다. "프로필 수정"은 취향 화면으로 연결한다.</p></div>
+    </div>
+  </section>
+
+  <h2 class="group">중간 불편 5가지</h2>
+  
+  <section class="item" id="p8">
+    <header class="item-head"><h3><span class="rank">8</span>추천 3개가 똑같아 보인다</h3><span class="level level--mid">중간 불편</span></header>
+    <div class="item-body">
+      <div class="pics"><figure class="phone"><div class="shot img-recommend" role="img" aria-label="추천 좌석 세 장. 38A 86점, 38F 86점, 42A 84점이고 설명 문구가 모두 같다"><span class="mark" style="left:7.05%;top:19.79%;width:85.9%;height:60.9%" aria-hidden="true"><b>1</b></span></div></figure><figure class="zoom"><div class="shot img-compare" role="img" aria-label="세 좌석 비교표" style="aspect-ratio:342/342;background-size:114.04% auto;background-position:50% 39.04%"><span class="mark" style="left:2.19%;top:2.92%;width:95.61%;height:94.15%" aria-hidden="true"><b>2</b></span></div><figcaption>확대 · 비교 화면</figcaption></figure></div>
+      <div class="notes"><ol class="callouts"><li><b>1</b><span>세 장의 설명이 글자 하나 다르지 않다("햇빛 적음 · 비교적 조용 · 창가", "아쉬운 점: 빠른 하차는 보통"). 점수도 86 · 86 · 84점이다. 카드를 누르기 전에는 화면에 버튼이 하나도 없다.</span></li><li><b>2</b><span>비교표도 세 칸이 거의 같다. "전망"은 세 칸 모두 "정보 없음"이다.</span></li></ol><p>"선택 완료"를 눌러도 끝나지 않고 좌석맵으로 넘어간다. 좌석 지정 요금은 이 두 화면에서 보이지 않는다.</p><p class="note ok"><b>고칠 방향</b> 왼쪽 창가인지 오른쪽 창가인지, 앞에서 몇 번째 줄인지, 요금이 얼마인지처럼 서로 다른 점을 카드에 적는다. 버튼 이름은 "좌석맵에서 확인"으로 바꾼다.</p></div>
+    </div>
+  </section>
+  
+  <section class="item" id="p9">
+    <header class="item-head"><h3><span class="rank">9</span>어느 항공편의 좌석을 고르는 중인지 화면에 남지 않는다</h3><span class="level level--mid">중간 불편</span></header>
+    <div class="item-body">
+      <div class="pics"><figure class="zoom"><div class="shot img-recommend" role="img" aria-label="추천 화면의 윗부분. 제목과 평소 취향 반영이라는 글만 있다" style="aspect-ratio:342/78;background-size:114.04% auto;background-position:50% 10.44%"></div><figcaption>추천 화면 윗부분 · 편명과 날짜가 없다</figcaption></figure><figure class="drawing"><div class="trail"><span class="yes">항공편 목록<small>보임</small></span><span class="no">여행 설정<small>안 보임</small></span><span class="no">분석<small>안 보임</small></span><span class="no">추천 3개<small>안 보임</small></span><span class="no">비교<small>안 보임</small></span><span class="no">좌석맵<small>안 보임</small></span><span class="yes">좌석 상세<small>보임</small></span></div><figcaption>에어서울 RS6347(06:00 출발)을 골랐을 때, 편명이 화면에 보이는지 확인한 결과다.</figcaption></figure></div>
+      <div class="notes"><p>항공편을 고른 뒤 다섯 화면 동안 편명 · 날짜 · 시각이 어디에도 없다. 마지막 화면에 가서야 다시 나온다.</p><p>취향을 이번 여행만 바꿔도 추천 화면에는 늘 "평소 취향 반영"이라고 적혀 있다.</p><p class="note ok"><b>고칠 방향</b> 모든 화면 위에 "에어서울 RS6347 · 12/22 06:00 · 1명" 한 줄을 고정한다.</p></div>
+    </div>
+  </section>
+  
+  <section class="item" id="p10">
+    <header class="item-head"><h3><span class="rank">10</span>글자가 작고 흐리며, 누르는 곳이 작다</h3><span class="level level--mid">중간 불편</span></header>
+    <div class="item-body">
+      <div class="pics"><figure class="phone"><div class="shot img-flight-empty" role="img" aria-label="비어 있는 항공편 검색 화면"><span class="mark mark--side" style="left:13.72%;top:24.64%;width:6.49%;height:2.37%" aria-hidden="true"><b>1</b></span><span class="mark mark--side" style="left:14.36%;top:93.25%;width:71.28%;height:4.74%" aria-hidden="true"><b>2</b></span></div></figure><div class="stack"><figure class="zoom"><div class="shot img-flight-empty" role="img" aria-label="출발 칸을 확대한 모습. 이름표가 아주 작다" style="aspect-ratio:342/76;background-size:114.04% auto;background-position:50% 25%"><span class="mark mark--side" style="left:8.63%;top:21.05%;width:7.4%;height:26.32%" aria-hidden="true"><b>1</b></span></div><figcaption>확대</figcaption></figure><figure class="zoom"><div class="shot img-flight-empty" role="img" aria-label="아래 메뉴를 확대한 모습. 빨간 상자가 실제로 눌리는 영역이다" style="aspect-ratio:390/75;background-size:100% auto;background-position:0% 100%"><span class="mark mark--side" style="left:16.41%;top:34.67%;width:6.15%;height:32%" aria-hidden="true"><b>2</b></span><span class="mark mark--side" style="left:46.92%;top:34.67%;width:6.15%;height:32%" aria-hidden="true"></span><span class="mark mark--side" style="left:77.44%;top:34.67%;width:6.15%;height:32%" aria-hidden="true"></span></div><figcaption>확대 · 빨간 상자가 실제로 눌리는 영역</figcaption></figure></div><figure class="drawing"><div class="sizes">
+          <div><i class="sq" style="width:24px;height:24px"></i><p>지금 24px</p></div>
+          <div><i class="sq sq--ok" style="width:44px;height:44px"></i><p>권장 44px</p></div>
+          <div><span style="font-size:10px">출발 · 도착 · 날짜</span><p>지금 10px</p></div>
+          <div><span style="font-size:13px">출발 · 도착 · 날짜</span><p>권장 13px</p></div>
+        </div><figcaption>이 문서를 100% 크기로 볼 때의 실제 크기다.</figcaption></figure></div>
+      <div class="notes"><ol class="callouts"><li><b>1</b><span>네 칸의 이름표("출발 · 도착 · 날짜 · 인원")가 10px이다. 자동 검사도 같은 곳을 짚었다.</span></li><li><b>2</b><span>아래 메뉴는 글자 없는 아이콘 3개이고, 누르는 영역이 24×24px이다. 비행기 아이콘은 검색이 아니라 "내 여행"이다.</span></li></ol><p>좌석 상세의 주의 문구, 항공편 카드의 기종 줄처럼 결정에 필요한 글자들이 10px이다.</p><p class="note ok"><b>고칠 방향</b> 글자는 최소 12~13px, 누르는 영역은 44px로 키우고 아래 메뉴에 이름을 붙인다.</p></div>
+    </div>
+  </section>
+  
+  <section class="item" id="p11">
+    <header class="item-head"><h3><span class="rank">11</span>홈에서 항공사까지 20번을 눌러야 한다</h3><span class="level level--mid">중간 불편</span></header>
+    <div class="item-body">
+      <div class="pics"><figure class="drawing"><div class="taps"><div class="tap-group"><div class="tap-dots"><i class=""></i></div><p>홈</p></div><div class="tap-group"><div class="tap-dots"><i class="skip"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="skip"></i><i class="skip"></i></div><p>검색</p></div><div class="tap-group"><div class="tap-dots"><i class=""></i><i class=""></i></div><p>목록</p></div><div class="tap-group"><div class="tap-dots"><i class="skip"></i><i class=""></i></div><p>여행 설정</p></div><div class="tap-group"><div class="tap-dots"><em>3초</em></div><p>분석</p></div><div class="tap-group"><div class="tap-dots"><i class=""></i><i class=""></i></div><p>추천</p></div><div class="tap-group"><div class="tap-dots"><i class=""></i></div><p>좌석맵</p></div><div class="tap-group"><div class="tap-dots"><i class=""></i></div><p>상세</p></div></div>
+        <figcaption><span class="key"><i class="sw dot"></i>꼭 필요한 누름 16번</span><span class="key"><i class="sw dot skip"></i>기본값이 있으면 줄어드는 누름 4번</span></figcaption></figure></div>
+      <div class="notes"><p>편도 · 성인 1명 같은 기본값이 없어서 매번 직접 골라야 한다. 여행 설정에서는 "평소처럼 그대로 사용"을 매번 눌러야 다음 버튼이 나타난다.</p><p>분석 화면은 계산이 끝나도 3초를 채운 뒤에 넘어간다.</p><p class="note ok"><b>고칠 방향</b> 편도 · 성인 1명 · 평소처럼을 미리 골라 두면 4번이 줄어든다. 기다리는 시간은 1초쯤으로 줄인다.</p></div>
+    </div>
+  </section>
+  
+  <section class="item" id="p12">
+    <header class="item-head"><h3><span class="rank">12</span>함께 좌석 찾기는 다시 들어갈 길이 없다</h3><span class="level level--mid">중간 불편</span></header>
+    <div class="item-body">
+      <div class="pics"><figure class="phone"><div class="shot img-group-noid" role="img" aria-label="그룹을 찾을 수 없어요라는 글만 있는 빈 화면"><span class="mark" style="left:7.05%;top:21.8%;width:85.9%;height:3.57%" aria-hidden="true"><b>1</b></span></div></figure></div>
+      <div class="notes"><ol class="callouts"><li><b>1</b><span>그룹 주소가 맞지 않으면 이 화면이 나온다. 버튼도 아래 메뉴도 없어서 빠져나갈 길이 없다.</span></li></ol><p>진행 중인 그룹으로 돌아가는 버튼이 홈 · 내 여행 · 마이 어디에도 없다. 다른 화면에 다녀오면 초대 링크를 다시 열어야 한다.</p><p>혼자 찾기에서 2명을 골라도 좌석은 한 자리만 추천한다.</p><p class="note ok"><b>고칠 방향</b> 홈에 "진행 중인 함께 찾기" 카드를 두고, 이 화면에 "홈으로" 버튼을 넣는다.</p></div>
+    </div>
+  </section>
+
+  <h2 class="group">작은 것들</h2>
+  <section class="trio">
+    <div><figure class="phone"><div class="shot img-results-asiana" role="img" aria-label="항공편 목록 중간의 아시아나항공 OZ8951 카드"><span class="mark" style="left:7.05%;top:38.86%;width:85.9%;height:22.27%" aria-hidden="true"><b>1</b></span></div></figure>
+      <h3>아시아나 편 하나가 아직 보인다</h3><p>12월 22일 김포→제주 목록의 OZ8951(12:30)이다. 숨기기로 한 것과 달라서 확인이 필요하다.</p></div>
+    <div><figure class="phone"><div class="shot img-airport-nomatch" role="img" aria-label="공항 고르기에서 대구를 검색한 화면"><span class="mark mark--tr" style="left:5.64%;top:20.5%;width:88.72%;height:3.08%" aria-hidden="true"><b>1</b></span></div></figure>
+      <h3>"대구"를 찾으면 이유를 알 수 없다</h3><p>"일치하는 공항이 없어요"만 나온다. 김포 · 제주 · 부산 3곳만 된다는 말이 없다.</p></div>
+    <div><figure class="phone"><div class="shot img-results-noparams" role="img" aria-label="조건 없이 연 검색 결과 화면"><span class="mark mark--tr" style="left:13.46%;top:18.96%;width:73.08%;height:3.08%" aria-hidden="true"><b>1</b></span><span class="mark mark--side" style="left:20.54%;top:55.69%;width:58.92%;height:3.32%" aria-hidden="true"><b>2</b></span></div></figure>
+      <h3>실패 안내가 늘 "인터넷 연결"이다</h3><p>조건 없이 이 화면을 열면 고른 적 없는 "9월 13일"이 보이고, 다시 해도 안 되는 경우인데도 다시 시도하라고 한다.</p></div>
+  </section>
+
+  <h2 class="group">잘 되어 있는 점</h2>
+  <section class="trio trio--good">
+    <div><figure class="zoom"><div class="shot img-calendar" role="img" aria-label="날짜 고르기 달력. 추천되는 날 아래에 점이 찍혀 있다" style="aspect-ratio:390/372;background-size:100% auto;background-position:0% 25.42%"><span class="mark" style="left:2.31%;top:9.14%;width:95.38%;height:13.71%" aria-hidden="true"></span></div><figcaption>달력</figcaption></figure>
+      <h3>달력이 7일 규칙을 미리 알려 준다</h3><p>추천되는 날에 점을 찍고, 언제까지인지 문장으로 적어 둔다.</p></div>
+    <div><figure class="zoom"><div class="shot img-recommend" role="img" aria-label="추천 카드 한 장. 아쉬운 점이 적혀 있다" style="aspect-ratio:342/166;background-size:114.04% auto;background-position:50% 24.04%"></div><figcaption>추천 카드</figcaption></figure>
+      <h3>좌석마다 "아쉬운 점"을 숨기지 않는다</h3><p>좋은 점만 말하지 않아서 추천을 믿을 수 있다.</p></div>
+    <div><figure class="zoom"><div class="shot img-compare" role="img" aria-label="비교표의 전망 줄. 정보 없음이라고 적혀 있다" style="aspect-ratio:342/184;background-size:114.04% auto;background-position:50% 32.12%"></div><figcaption>비교표</figcaption></figure>
+      <h3>모르는 것은 "정보 없음"이라고 적는다</h3><p>꾸며낸 값으로 채우지 않는다. 새로고침해도 고르던 내용이 그대로 남는 것도 좋다.</p></div>
+  </section>
+
+  <h2 class="group">점수</h2>
+  <section class="flow">
+    <p class="desc">화면 사용성의 기본 10가지 기준으로 매긴 점수다. 4점 만점이고 합계는 <b>18/40점</b>이다. 기능이 고장 나서가 아니라 위쪽 세 가지가 낮아서다.</p>
+    <table class="chart">
+      <thead><tr><th scope="col">기준</th><th scope="col">점수(0~4)</th><th scope="col"><span class="sr">점수 숫자</span></th><th scope="col">이유</th></tr></thead>
+      <tbody><tr title="기억하지 않아도 되게 하기: 1점 (4점 만점)"><th scope="row">기억하지 않아도 되게 하기</th><td class="bar-cell"><div class="track"><span class="bar" style="width:25%"></span></div></td><td class="score">1</td><td class="why">항공편 · 날짜 · 요금을 화면을 넘길 때마다 머리로 기억해야 한다</td></tr><tr title="지름길 · 효율: 1점 (4점 만점)"><th scope="row">지름길 · 효율</th><td class="bar-cell"><div class="track"><span class="bar" style="width:25%"></span></div></td><td class="score">1</td><td class="why">100편 넘는 목록에 고르기 기능이 없고 기본값이 없다</td></tr><tr title="도움말: 1점 (4점 만점)"><th scope="row">도움말</th><td class="bar-cell"><div class="track"><span class="bar" style="width:25%"></span></div></td><td class="score">1</td><td class="why">점수가 무슨 뜻인지 설명이 없고 문의하기가 눌리지 않는다</td></tr><tr title="지금 무슨 일이 일어나는지 보여 주기: 2점 (4점 만점)"><th scope="row">지금 무슨 일이 일어나는지 보여 주기</th><td class="bar-cell"><div class="track"><span class="bar" style="width:50%"></span></div></td><td class="score">2</td><td class="why">불러오는 중 표시는 좋지만 어느 메뉴에 있는지 표시가 없다</td></tr><tr title="일상 말과 맞는 표현: 2점 (4점 만점)"><th scope="row">일상 말과 맞는 표현</th><td class="bar-cell"><div class="track"><span class="bar" style="width:50%"></span></div></td><td class="score">2</td><td class="why">Seat Profile · MVP · 공항공사 같은 말이 섞여 있다</td></tr><tr title="되돌리기 · 빠져나가기: 2점 (4점 만점)"><th scope="row">되돌리기 · 빠져나가기</th><td class="bar-cell"><div class="track"><span class="bar" style="width:50%"></span></div></td><td class="score">2</td><td class="why">뒤로 가면 검색 조건이 사라진다</td></tr><tr title="일관성: 2점 (4점 만점)"><th scope="row">일관성</th><td class="bar-cell"><div class="track"><span class="bar" style="width:50%"></span></div></td><td class="score">2</td><td class="why">같은 항목의 이름이 화면마다 다르다</td></tr><tr title="실수 미리 막기: 2점 (4점 만점)"><th scope="row">실수 미리 막기</th><td class="bar-cell"><div class="track"><span class="bar" style="width:50%"></span></div></td><td class="score">2</td><td class="why">달력은 경고하지만 먼 날짜도 그대로 검색된다</td></tr><tr title="문제가 났을 때 회복: 2점 (4점 만점)"><th scope="row">문제가 났을 때 회복</th><td class="bar-cell"><div class="track"><span class="bar" style="width:50%"></span></div></td><td class="score">2</td><td class="why">모든 실패가 "인터넷 연결을 확인"으로 나온다</td></tr><tr title="군더더기 없는 화면: 3점 (4점 만점)"><th scope="row">군더더기 없는 화면</th><td class="bar-cell"><div class="track"><span class="bar" style="width:75%"></span></div></td><td class="score">3</td><td class="why">차분하고 깔끔하다. 작은 글씨가 발목을 잡는다</td></tr></tbody>
+    </table>
+  </section>
+
+  <h2 class="group">조사 방법과 한계</h2>
+  <section class="flow method">
+    <ul>
+      <li>직접 써 보는 검토와 자동 검사 도구, 두 갈래로 따로 진행한 뒤 합쳤다.</li>
+      <li>사진은 2026년 12월 19일에 내 컴퓨터에서 돌린 앱을 휴대폰 크기(390×844)로 찍은 것이다. 로그인하지 않은 새 사용자 상태다.</li>
+      <li>빨간 표시의 위치와 글자 크기는 화면에서 직접 잰 값이다.</li>
+      <li>로그인한 상태의 화면은 코드로만 읽었다. 실제 휴대폰의 손가락 터치와 키보드는 확인하지 못했다.</li>
+      <li>점수와 불편의 크기는 검토자의 판단이다.</li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>
